@@ -20,7 +20,7 @@ To learn more, read the [Getting started](./docs/getting-started.md) guide. For 
 
 ## Installation
 
-**EU and Federal environments:** Relay Proxy v9 requires Flag Delivery v2 (FDv2), which is not currently available in LaunchDarkly EU or Federal environments. Chart 4.0 defaults to Relay Proxy v9. Until FDv2 is available in your environment, use a released chart that defaults to Relay Proxy v8.x, such as chart `3.11.4`.
+**EU and Federal environments:** Relay Proxy v9 connects to LaunchDarkly using the [Runtime Delivery Network (RDN)](https://docs.launchdarkly.com/sdk/features/runtime-delivery-network), which is not currently available in LaunchDarkly EU or Federal environments. Chart 4.0 defaults to Relay Proxy v9. Until RDN is available in your environment, use a released chart that defaults to Relay Proxy v8.x, such as chart `3.11.4`.
 
 The default configuration is insufficient to have a working instance of the Relay Proxy running. You must minimally provide an environment for the Relay Proxy to connect to, using your LaunchDarkly SDK key for that environment.
 
