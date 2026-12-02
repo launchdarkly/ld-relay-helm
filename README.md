@@ -20,6 +20,8 @@ To learn more, read the [Getting started](./docs/getting-started.md) guide. For 
 
 ## Installation
 
+**EU and Federal environments:** Relay Proxy v9 connects to LaunchDarkly using the [Runtime Delivery Network (RDN)](https://docs.launchdarkly.com/sdk/features/runtime-delivery-network), which is not currently available in LaunchDarkly EU or Federal environments. Chart 4.0 defaults to Relay Proxy v9. Until RDN is available in your environment, use a released chart that defaults to Relay Proxy v8.x, such as chart `3.11.4`.
+
 The default configuration is insufficient to have a working instance of the Relay Proxy running. You must minimally provide an environment for the Relay Proxy to connect to, using your LaunchDarkly SDK key for that environment.
 
 To deploy the Relay Proxy to the Kubernetes cluster using the default configuration and an environment:
@@ -162,6 +164,8 @@ For each rule, set `port` to route to this chart's Service, or set `backendRefs`
 ## Upgrading to 4.0
 
 ### Relay Proxy v9
+
+If you use LaunchDarkly EU or Federal, see the [compatibility note](#installation) before upgrading.
 
 Chart 4.0 installs Relay Proxy v9 by default. Read the [Relay Proxy v9 changelog](https://github.com/launchdarkly/ld-relay/blob/v9/CHANGELOG.md) for the changes to Relay itself, such as the move from OpenCensus to OpenTelemetry. The chart changes are:
 
