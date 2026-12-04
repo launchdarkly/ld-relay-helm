@@ -46,11 +46,12 @@ spec:
       The default securityContext makes the root filesystem read-only, so the
       chart mounts a writable emptyDir at /tmp. Offline mode expands its archive
       there. If relay.extraVolumeMounts already mounts something at /tmp, the
-      chart leaves /tmp to it.
+      chart leaves /tmp to it. The comparison cleans the path first, so that
+      spellings such as /tmp/ and //tmp also match.
       */}}
       {{- $user_tmp_mount := false }}
       {{- range .Values.relay.extraVolumeMounts }}
-        {{- if eq (trimSuffix "/" (toString .mountPath)) "/tmp" }}
+        {{- if eq (clean (toString .mountPath)) "/tmp" }}
           {{- $user_tmp_mount = true }}
         {{- end }}
       {{- end }}
