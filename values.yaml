@@ -117,10 +117,10 @@ pod:
 # "restricted" profile requires, plus a read-only root filesystem. To remove a
 # default, set it to null. To remove all of them, set securityContext to null.
 #
-# The chart always mounts a writable emptyDir at /tmp, because offline mode expands
-# its archive there. To use a different volume at /tmp (for example, one with a
-# sizeLimit or medium: Memory), mount it with relay.extraVolumes and
-# relay.extraVolumeMounts. The chart then does not add its own.
+# By default, the chart mounts a writable emptyDir at /tmp, because offline mode
+# expands its archive there. To use a different volume at /tmp (for example, one
+# with a sizeLimit), mount it with relay.extraVolumes and relay.extraVolumeMounts.
+# The chart then does not add its own.
 securityContext:
   allowPrivilegeEscalation: false
   capabilities:

@@ -53,23 +53,24 @@ The chart does not set `runAsUser`, `runAsGroup` or `fsGroup`, so the image deci
 
 The chart also hardens the pod beyond the `restricted` profile:
 
-- **Read-only root filesystem.** The container sets `readOnlyRootFilesystem: true`. The chart mounts a writable `emptyDir` at `/tmp`, because [offline mode](docs/examples/offline-mode.md) expands its archive into a temporary directory there. In the Relay Proxy source, that is the only place Relay writes to its filesystem. Relay creates the directory under `TMPDIR` if it is set, so if you set `TMPDIR`, mount a writable volume at that path. To use your own volume at `/tmp`, for example one with a `sizeLimit` or `medium: Memory`, mount it with `relay.extraVolumes` and `relay.extraVolumeMounts`, and the chart does not add its own:
+- **Read-only root filesystem.** The container sets `readOnlyRootFilesystem: true`. The chart mounts a writable `emptyDir` at `/tmp`, because [offline mode](docs/examples/offline-mode.md) expands its archive into a temporary directory there. In the Relay Proxy source, that is the only place Relay writes to its filesystem. Relay creates the directory under `TMPDIR` if it is set, so if you set `TMPDIR`, mount a writable volume at that path. To use your own volume at `/tmp`, for example one with a `sizeLimit`, mount it with `relay.extraVolumes` and `relay.extraVolumeMounts`, and the chart does not add its own:
 
     ```yaml
     relay:
       extraVolumes:
         - name: tmp
           emptyDir:
-            medium: Memory
             sizeLimit: 256Mi
       extraVolumeMounts:
         - name: tmp
           mountPath: /tmp
     ```
 
+    Give the volume room for the whole uncompressed archive. If the volume goes over its `sizeLimit`, Kubernetes evicts the pod. With `medium: Memory`, the files in `/tmp` count against the container's memory limit, so the container can run out of memory instead.
+
     If something else in your setup writes outside `/tmp`, such as a custom image, mount a writable volume at that path or set `securityContext.readOnlyRootFilesystem: false`.
 
-- **No service account token.** `automountServiceAccountToken` defaults to `false`, and the chart sets it on both the pod and the service account it creates. The Relay Proxy does not call the Kubernetes API. Set it to `true` if another part of your setup reads the token, for example Vault Agent with Kubernetes auth. Set it to `null` to leave the field unset, so that Kubernetes applies its default.
+- **No service account token.** `automountServiceAccountToken` defaults to `false`, and the chart sets it on both the pod and the service account it creates. The Relay Proxy does not call the Kubernetes API. Set it to `true` if another part of your setup reads the token, for example Vault Agent with Kubernetes auth. Set it to `null` to leave the field unset, so that Kubernetes applies its default. When this chart is a subchart, some Helm versions ignore a `null` in the parent chart's `values.yaml`. See the last item in the list below.
 
 Helm merges your values with these defaults:
 
@@ -185,7 +186,7 @@ Chart versions before 4.0 set no security context. When you upgrade, check these
 - **Settings that conflict with the defaults.** Your values merge with the defaults, so some settings now conflict. `securityContext.runAsUser: 0` conflicts with `runAsNonRoot: true`. `securityContext.privileged: true` and capabilities in `securityContext.capabilities.add` such as `SYS_ADMIN` conflict with `allowPrivilegeEscalation: false`. Remove the conflicting default with `null`.
 - **Pod-level seccomp profiles.** The container now sets `seccompProfile: RuntimeDefault`, which takes precedence over `pod.securityContext.seccompProfile`. If you set a different profile on the pod, set it on `securityContext.seccompProfile` as well.
 - **Read-only root filesystem.** The container now sets `readOnlyRootFilesystem: true`, and the chart mounts a writable `emptyDir` at `/tmp`. If your setup writes anywhere else, for example a custom image or a `relay.command` override that writes files, mount a writable volume at that path or set `securityContext.readOnlyRootFilesystem: false`. If you already mount a volume at `/tmp` with `relay.extraVolumeMounts`, the chart uses yours and does not add its own.
-- **Service account token.** The chart now sets `automountServiceAccountToken: false` on the pod and on the service account it creates, so the token is no longer mounted at `/var/run/secrets/kubernetes.io/serviceaccount`. If a sidecar, an init container or another part of your setup reads the token, for example Vault Agent with Kubernetes auth, set `automountServiceAccountToken: true`.
+- **Service account token.** The chart now sets `automountServiceAccountToken: false` on the pod and on the service account it creates, so the token is no longer mounted at `/var/run/secrets/kubernetes.io/serviceaccount`. If a sidecar, an init container or another part of your setup reads the token, for example Vault Agent with Kubernetes auth, set `automountServiceAccountToken: true`. Without the token, the Vault Agent Injector does not inject its containers and reports `failed to find service account volume mount`.
 - **`helm upgrade --reuse-values`.** This keeps the values of your previous release, including its empty security contexts, so the new defaults do not apply. Use `--reset-then-reuse-values` (Helm 3.14 or later) or pass your values explicitly.
 
 ## Learn more
