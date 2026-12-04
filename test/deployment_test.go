@@ -1,10 +1,13 @@
 package test
 
 import (
+	"strings"
+
 	"github.com/gruntwork-io/terratest/modules/helm"
 	"github.com/gruntwork-io/terratest/modules/k8s"
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
+	"k8s.io/apimachinery/pkg/util/validation"
 )
 
 func (s *TemplateTest) TestDeploymentNamespace() {
@@ -201,7 +204,7 @@ func (s *TemplateTest) TestCanLoadConfigFromVolume() {
 	var deployment appsv1.Deployment
 	helm.UnmarshalK8SYaml(s.T(), output, &deployment)
 
-	s.Require().Equal(s.Release+"-config", deployment.Spec.Template.Spec.Volumes[0].Name)
+	s.Require().Equal("ld-relay-config", deployment.Spec.Template.Spec.Volumes[0].Name)
 
 	s.Require().Equal("ld-relay-volume", deployment.Spec.Template.Spec.Volumes[1].Name)
 	s.Require().Equal("ld-relay-pvc", deployment.Spec.Template.Spec.Volumes[1].PersistentVolumeClaim.ClaimName)
@@ -232,7 +235,7 @@ func (s *TemplateTest) TestCanEnableOfflineMode() {
 	var deployment appsv1.Deployment
 	helm.UnmarshalK8SYaml(s.T(), output, &deployment)
 
-	s.Require().Equal(s.Release+"-config", deployment.Spec.Template.Spec.Volumes[0].Name)
+	s.Require().Equal("ld-relay-config", deployment.Spec.Template.Spec.Volumes[0].Name)
 
 	s.Require().Equal("ld-relay-volume", deployment.Spec.Template.Spec.Volumes[1].Name)
 	s.Require().Equal("ld-relay-pvc", deployment.Spec.Template.Spec.Volumes[1].PersistentVolumeClaim.ClaimName)
@@ -862,4 +865,44 @@ func (s *TemplateTest) TestCanSetRollingUpdateStrategy() {
 	s.Require().NotNil(deployment.Spec.Strategy.RollingUpdate)
 	s.Require().Equal("6", deployment.Spec.Strategy.RollingUpdate.MaxSurge.String())
 	s.Require().Equal("0", deployment.Spec.Strategy.RollingUpdate.MaxUnavailable.String())
+}
+
+func (s *TemplateTest) TestDeploymentVolumeNamesDoNotDependOnReleaseNames() {
+	// Volume names only need to be unique within the pod, so the chart uses fixed names. A
+	// derived name could exceed the 63-character DNS-1123 label limit volume names have.
+	longName := strings.Repeat("a", 63)
+	options := &helm.Options{
+		SetValues: map[string]string{
+			"fullnameOverride": longName,
+			"nameOverride":     longName,
+			"relay.volume.definition.persistentVolumeClaim.claimName": "ld-relay-pvc",
+			"relay.secrets[0].envName":                                "SECRET_VARIABLE",
+			"relay.secrets[0].secretName":                             "ld-relay-secret",
+			"relay.secrets[0].secretKey":                              "sdk-key",
+			"relay.secrets[0].volumePath":                             "my-secret-path",
+		},
+		KubectlOptions: k8s.NewKubectlOptions("", "", s.Namespace),
+	}
+
+	output := helm.RenderTemplate(s.T(), options, s.ChartPath, s.Release, []string{"templates/deployment.yaml"})
+	var deployment appsv1.Deployment
+	helm.UnmarshalK8SYaml(s.T(), output, &deployment)
+
+	volumes := deployment.Spec.Template.Spec.Volumes
+	s.Require().Len(volumes, 4)
+	s.Require().Equal("ld-relay-config", volumes[0].Name)
+	s.Require().Equal("ld-relay-volume", volumes[1].Name)
+	s.Require().Equal("ld-relay-projected-volume", volumes[2].Name)
+	s.Require().Equal("ld-relay-tmp", volumes[3].Name)
+	for _, v := range volumes {
+		s.Require().Empty(validation.IsDNS1123Label(v.Name), "volume name %q", v.Name)
+	}
+
+	// The ConfigMap is a namespaced resource, so its name still carries the fullname.
+	s.Require().Equal(longName+"-config", volumes[0].ConfigMap.Name)
+
+	mounts := deployment.Spec.Template.Spec.Containers[0].VolumeMounts
+	s.Require().Equal(volumes[1].Name, mounts[0].Name)
+	s.Require().Equal(volumes[2].Name, mounts[1].Name)
+	s.Require().Equal(volumes[3].Name, mounts[2].Name)
 }
