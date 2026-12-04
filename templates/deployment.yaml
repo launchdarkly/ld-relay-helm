@@ -56,11 +56,11 @@ spec:
         {{- end }}
       {{- end }}
       volumes:
-      - name: {{ include "ld-relay.fullname" . }}-config
+      - name: ld-relay-config
         configMap:
           name: {{ include "ld-relay.fullname" . }}-config
       {{- if .Values.relay.volume.definition }}
-      - name: {{ include "ld-relay.name" . }}-volume
+      - name: ld-relay-volume
         {{- toYaml .Values.relay.volume.definition | nindent 8 }}
       {{- end }}
       {{ $has_projected_volume := false }}
@@ -71,7 +71,7 @@ spec:
       {{- end }}
 
       {{- if $has_projected_volume }}
-      - name: {{ include "ld-relay.name" . }}-projected-volume
+      - name: ld-relay-projected-volume
         projected:
           sources:
             {{- range .Values.relay.secrets }}
@@ -88,7 +88,7 @@ spec:
         {{- toYaml . | nindent 6 }}
       {{- end }}
       {{- if not $user_tmp_mount }}
-      - name: {{ include "ld-relay.fullname" . }}-tmp
+      - name: ld-relay-tmp
         emptyDir: {}
       {{- end }}
       serviceAccountName: {{ include "ld-relay.serviceAccountName" . }}
@@ -110,11 +110,11 @@ spec:
         - name: {{ .Chart.Name }}
           volumeMounts:
             {{- if .Values.relay.volume.definition }}
-            - name: {{ include "ld-relay.name" . }}-volume
+            - name: ld-relay-volume
               mountPath: /mnt/volume
             {{- end }}
             {{- if $has_projected_volume }}
-            - name: {{ include "ld-relay.name" . }}-projected-volume
+            - name: ld-relay-projected-volume
               mountPath: /mnt/secrets/
               readOnly: true
             {{- end }}
@@ -122,7 +122,7 @@ spec:
               {{- toYaml . | nindent 12 }}
             {{- end }}
             {{- if not $user_tmp_mount }}
-            - name: {{ include "ld-relay.fullname" . }}-tmp
+            - name: ld-relay-tmp
               mountPath: /tmp
             {{- end }}
 

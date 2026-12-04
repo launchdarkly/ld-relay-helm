@@ -126,13 +126,13 @@ func (s *TemplateTest) TestMountsAWritableTmpByDefault() {
 
 	s.Require().True(*deployment.Spec.Template.Spec.Containers[0].SecurityContext.ReadOnlyRootFilesystem)
 
-	volume := s.findVolume(deployment, s.Release+"-tmp")
+	volume := s.findVolume(deployment, "ld-relay-tmp")
 	s.Require().NotNil(volume)
 	s.Require().NotNil(volume.EmptyDir)
 
 	mounts := s.mountsAt(deployment, "/tmp")
 	s.Require().Len(mounts, 1)
-	s.Require().Equal(s.Release+"-tmp", mounts[0].Name)
+	s.Require().Equal("ld-relay-tmp", mounts[0].Name)
 	s.Require().False(mounts[0].ReadOnly)
 }
 
@@ -184,7 +184,7 @@ func (s *TemplateTest) TestUserTmpMountReplacesTheChartTmpVolume() {
 			"relay.extraVolumeMounts[0].mountPath":     mountPath,
 		})
 
-		s.Require().Nil(s.findVolume(deployment, s.Release+"-tmp"), mountPath)
+		s.Require().Nil(s.findVolume(deployment, "ld-relay-tmp"), mountPath)
 		s.Require().NotNil(s.findVolume(deployment, "tmp"), mountPath)
 
 		mounts := s.mountsAt(deployment, "/tmp")
@@ -202,7 +202,7 @@ func (s *TemplateTest) TestMountBelowTmpKeepsTheChartTmpVolume() {
 		"relay.extraVolumeMounts[0].mountPath":     "/tmp/cache",
 	})
 
-	s.Require().NotNil(s.findVolume(deployment, s.Release+"-tmp"))
+	s.Require().NotNil(s.findVolume(deployment, "ld-relay-tmp"))
 	s.Require().Len(s.mountsAt(deployment, "/tmp"), 1)
 	s.Require().Len(s.mountsAt(deployment, "/tmp/cache"), 1)
 }
