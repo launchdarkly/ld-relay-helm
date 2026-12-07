@@ -77,15 +77,15 @@ spec:
             {{- range .Values.relay.secrets }}
               {{- if .volumePath }}
             - secret:
-                name: {{ .secretName }}
+                name: {{ include "ld-relay.tplvalues.render" (dict "value" .secretName "context" $) }}
                 items:
-                  - key: {{ .secretKey }}
+                  - key: {{ include "ld-relay.tplvalues.render" (dict "value" .secretKey "context" $) }}
                     path:  {{ .volumePath }}
               {{- end }}
             {{- end }}
       {{- end }}
       {{- with .Values.relay.extraVolumes }}
-        {{- toYaml . | nindent 6 }}
+        {{- include "ld-relay.tplvalues.render" (dict "value" . "context" $) | nindent 6 }}
       {{- end }}
       {{- if not $user_tmp_mount }}
       - name: ld-relay-tmp
@@ -119,7 +119,7 @@ spec:
               readOnly: true
             {{- end }}
             {{- with .Values.relay.extraVolumeMounts }}
-              {{- toYaml . | nindent 12 }}
+              {{- include "ld-relay.tplvalues.render" (dict "value" . "context" $) | nindent 12 }}
             {{- end }}
             {{- if not $user_tmp_mount }}
             - name: ld-relay-tmp
@@ -147,18 +147,18 @@ spec:
             - name: {{ .envName }}
               valueFrom:
                   secretKeyRef:
-                    key: {{ .secretKey }}
-                    name: {{ .secretName }}
+                    key: {{ include "ld-relay.tplvalues.render" (dict "value" .secretKey "context" $) }}
+                    name: {{ include "ld-relay.tplvalues.render" (dict "value" .secretName "context" $) }}
               {{- end }}
             {{- end }}
             {{- if .Values.relay.environmentVariables }}
-              {{- toYaml .Values.relay.environmentVariables | nindent 12 }}
+              {{- include "ld-relay.tplvalues.render" (dict "value" .Values.relay.environmentVariables "context" $) | nindent 12 }}
             {{- end }}
 
           envFrom:
             {{- if .Values.relay.envFromSecret }}
             - secretRef:
-                name: {{ .Values.relay.envFromSecret }}
+                name: {{ include "ld-relay.tplvalues.render" (dict "value" .Values.relay.envFromSecret "context" $) }}
             {{- end }}
             - configMapRef:
                 name: {{ include "ld-relay.fullname" . }}-config

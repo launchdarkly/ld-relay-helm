@@ -306,6 +306,8 @@ relay:
   # `relay.environmentVariables` allows providing these more complex `valueFrom` style variable configurations. Standard
   # name/value environment variable configuration is also supported, though not necessary as it is somewhat redundant
   # with `relay.environment`.
+  #
+  # Values may contain template expressions, e.g. `secretKeyRef.name: "{{ .Release.Name }}-redis"`.
   environmentVariables: []
     # - name: RUNNING_HOST
     #   valueFrom:
@@ -313,6 +315,12 @@ relay:
     #       fieldPath: status.hostIP
 
   # Use k8s secrets to either set environment variables or to mount secrets as files in the relay container.
+  #
+  # secretName and secretKey may contain template expressions. This lets you reference secrets whose names depend
+  # on the release, such as one created by a sibling subchart:
+  # - envName: REDIS_PASSWORD
+  #   secretName: "{{ .Release.Name }}-redis"
+  #   secretKey: redis-password
   secrets: []
     # Set environment variables in the relay container with values pulled from k8s secrets by specifying the envName property.
     # These environment variables should match the ones documented by the relay proxy at https://github.com/launchdarkly/ld-relay
@@ -327,7 +335,7 @@ relay:
     #   secretKey: redis-password
 
   # Use k8s secrets to set envFrom. This differs from `secrets` as this dynamically sets the environment variables from
-  # the key value pairs in the k8s secret.
+  # the key value pairs in the k8s secret. The name may contain template expressions, e.g. "{{ .Release.Name }}-env".
   envFromSecret: ~
 
   # Default liveness and readiness probes for the relay. This assumes the relay will be running in the standard non-TLS mode.
@@ -404,14 +412,14 @@ relay:
     #     claimName: ld-relay-pvc
 
   # Additional volumes to mount in the relay pod
-  # These are appended to the default volumes
+  # These are appended to the default volumes. Values may contain template expressions.
   extraVolumes: []
     # - name: custom-volume
     #   configMap:
     #     name: custom-config
 
   # Additional volume mounts for the relay container
-  # These are appended to the default volume mounts
+  # These are appended to the default volume mounts. Values may contain template expressions.
   extraVolumeMounts: []
     # - name: custom-volume
     #   mountPath: /mnt/custom
