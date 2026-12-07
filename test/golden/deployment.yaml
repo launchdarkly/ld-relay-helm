@@ -24,11 +24,11 @@ spec:
         app.kubernetes.io/instance: ld-relay-test
     spec:
       volumes:
-      - name: ld-relay-test-config
+      - name: ld-relay-config
         configMap:
           name: ld-relay-test-config
       
-      - name: ld-relay-test-tmp
+      - name: ld-relay-tmp
         emptyDir: {}
       serviceAccountName: ld-relay-test
       automountServiceAccountToken: false
@@ -38,7 +38,7 @@ spec:
       containers:
         - name: ld-relay
           volumeMounts:
-            - name: ld-relay-test-tmp
+            - name: ld-relay-tmp
               mountPath: /tmp
 
           env:
