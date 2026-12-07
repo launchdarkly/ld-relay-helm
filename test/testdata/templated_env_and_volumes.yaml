@@ -1,0 +1,14 @@
+relay:
+  environmentVariables:
+    - name: REDIS_PASSWORD
+      valueFrom:
+        secretKeyRef:
+          name: "{{ .Release.Name }}-redis"
+          key: redis-password
+  extraVolumes:
+    - name: tls
+      secret:
+        secretName: "{{ .Release.Name }}-tls"
+  extraVolumeMounts:
+    - name: tls
+      mountPath: "/mnt/{{ .Release.Name }}"

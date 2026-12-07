@@ -906,3 +906,26 @@ func (s *TemplateTest) TestDeploymentVolumeNamesDoNotDependOnReleaseNames() {
 	s.Require().Equal(volumes[2].Name, mounts[1].Name)
 	s.Require().Equal(volumes[3].Name, mounts[2].Name)
 }
+
+func (s *TemplateTest) TestSecretReferencesRenderTemplateExpressions() {
+	deployment := s.renderDeploymentFromFile("templated_secret_references.yaml")
+
+	container := deployment.Spec.Template.Spec.Containers[0]
+	s.Require().Equal(s.Release+"-redis", container.Env[0].ValueFrom.SecretKeyRef.Name)
+	s.Require().Equal("redis-password", container.Env[0].ValueFrom.SecretKeyRef.Key)
+	s.Require().Equal(s.Release+"-env", container.EnvFrom[0].SecretRef.Name)
+
+	projected := deployment.Spec.Template.Spec.Volumes[1].Projected
+	s.Require().NotNil(projected)
+	s.Require().Equal(s.Release+"-sdk", projected.Sources[0].Secret.Name)
+	s.Require().Equal("redis-password", projected.Sources[0].Secret.Items[0].Key)
+}
+
+func (s *TemplateTest) TestEnvironmentVariablesAndExtraVolumesRenderTemplateExpressions() {
+	deployment := s.renderDeploymentFromFile("templated_env_and_volumes.yaml")
+
+	container := deployment.Spec.Template.Spec.Containers[0]
+	s.Require().Equal(s.Release+"-redis", container.Env[0].ValueFrom.SecretKeyRef.Name)
+	s.Require().Equal(s.Release+"-tls", deployment.Spec.Template.Spec.Volumes[1].Secret.SecretName)
+	s.Require().Equal("/mnt/"+s.Release, container.VolumeMounts[0].MountPath)
+}

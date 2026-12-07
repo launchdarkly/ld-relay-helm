@@ -79,3 +79,17 @@ The full manifest carries the helm.sh/chart label, which changes on every chart 
 {{- define "ld-relay.configMapOrSecretContentHash" -}}
 {{ pick (include (print .ctx.Template.BasePath .name) .ctx | fromYaml) "data" "stringData" | toYaml | sha256sum }}
 {{- end -}}
+
+{{/*
+Render a value that may contain template expressions, such as "{{ .Release.Name }}-redis".
+Strings render as strings; maps and lists render as YAML. Values without "{{" are returned unchanged.
+Usage: {{ include "ld-relay.tplvalues.render" (dict "value" .Values.path.to.value "context" $) }}
+*/}}
+{{- define "ld-relay.tplvalues.render" -}}
+{{- $value := typeIs "string" .value | ternary .value (.value | toYaml) }}
+{{- if contains "{{" (toJson .value) }}
+  {{- tpl $value .context }}
+{{- else }}
+  {{- $value }}
+{{- end }}
+{{- end -}}
